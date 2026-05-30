@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>soujanya@portfolio:~$</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,600;1,300;1,400&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0a0c0a;
+  --bg2:#0f120f;
+  --bg3:#141814;
+  --surface:#181e18;
+  --green:#39ff6e;
+  --green2:#1a8c3a;
+  --green3:rgba(57,255,110,0.07);
+  --amber:#e8c84a;
+  --red:#ff5f5f;
+  --text:#d4e8d4;
+  --muted:#5a7a5a;
+  --faint:#2a3a2a;
+  --border:rgba(57,255,110,0.1);
+  --border2:rgba(57,255,110,0.25);
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+}
+
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--mono);
+  font-size:14px;
+  line-height:1.7;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* scanline */
+body::after{
+  content:'';
+  position:fixed;inset:0;z-index:9998;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.15) 2px,
+    rgba(0,0,0,0.15) 4px
+  );
+}
+
+/* phosphor glow */
+body::before{
+  content:'';
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 60% at 50% 0%, rgba(57,255,110,0.04) 0%, transparent 70%);
+}
+
+/* CURSOR */
+#cur{
+  position:fixed;top:0;left:0;z-index:9999;pointer-events:none;
+  width:14px;height:20px;
+  border-left:2px solid var(--green);
+  animation:cursorBlink 1.1s step-end infinite;
+  transform:translate(-1px,-2px);
+}
+@keyframes cursorBlink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* BOOT SCREEN */
+#boot{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--bg);
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  padding:4rem;
+  transition:opacity 0.6s ease;
+}
+#boot.hidden{opacity:0;pointer-events:none;}
+.boot-line{
+  font-size:13px;color:var(--muted);
+  margin-bottom:2px;
+  opacity:0;
+}
+.boot-line.show{opacity:1;}
+.boot-line.green{color:var(--green);}
+.boot-line.amber{color:var(--amber);}
+
+/* NAV — terminal window chrome */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+}
+.nav-chrome{
+  display:flex;align-items:center;gap:8px;
+  padding:8px 16px;
+  border-bottom:1px solid var(--border);
+}
+.chrome-dot{width:12px;height:12px;border-radius:50%;}
+.chrome-dot.r{background:#ff5f57;}
+.chrome-dot.y{background:#febc2e;}
+.chrome-dot.g{background:#28c840;}
+.nav-title{
+  flex:1;text-align:center;font-size:11px;color:var(--muted);letter-spacing:0.05em;
+}
+.nav-links{
+  display:flex;gap:0;list-style:none;
+  padding:0 1rem;
+}
+.nav-links li a{
+  display:inline-block;
+  padding:8px 16px;
+  font-size:12px;color:var(--muted);
+  text-decoration:none;letter-spacing:0.05em;
+  border-right:1px solid var(--border);
+  transition:color 0.15s,background 0.15s;
+}
+.nav-links li:first-child a{border-left:1px solid var(--border);}
+.nav-links li a:hover{color:var(--green);background:var(--green3);}
+
+/* LAYOUT */
+main{position:relative;z-index:1;}
+section{
+  max-width:900px;margin:0 auto;
+  padding:5rem 2rem;
+}
+
+/* PROMPT prefix */
+.prompt{color:var(--green);font-size:12px;letter-spacing:0.05em;margin-bottom:0.5rem;}
+.prompt span.path{color:var(--amber);}
+.prompt span.sym{color:var(--muted);}
+
+/* HERO */
+#hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  justify-content:center;
+  padding-top:7rem;padding-bottom:3rem;
+  max-width:900px;margin:0 auto;
+}
+.hero-cmd{
+  font-size:12px;color:var(--muted);margin-bottom:2.5rem;
+  opacity:0;animation:fadeIn 0.3s forwards 0.2s;
+}
+@keyframes fadeIn{to{opacity:1;}}
+
+.hero-name{
+  font-size:clamp(2.2rem,6vw,4.5rem);
+  font-weight:600;line-height:1.05;
+  letter-spacing:-0.02em;
+  color:var(--text);
+  margin-bottom:0.5rem;
+  opacity:0;animation:fadeIn 0.3s forwards 0.4s;
+}
+.hero-name .hl{color:var(--green);}
+
+.hero-tagline{
+  font-size:clamp(0.8rem,1.5vw,1rem);
+  color:var(--muted);
+  margin-bottom:2.5rem;
+  font-style:italic;
+  opacity:0;animation:fadeIn 0.3s forwards 0.6s;
+}
+
+.hero-desc{
+  font-family:var(--sans);
+  font-size:0.95rem;color:var(--text);
+  max-width:560px;line-height:1.9;
+  margin-bottom:2.5rem;
+  border-left:2px solid var(--green2);
+  padding-left:1.25rem;
+  opacity:0;animation:fadeIn 0.3s forwards 0.8s;
+}
+
+.hero-ctas{
+  display:flex;gap:1rem;flex-wrap:wrap;
+  opacity:0;animation:fadeIn 0.3s forwards 1s;
+}
+.btn{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  padding:0.6rem 1.25rem;
+  font-family:var(--mono);font-size:12px;letter-spacing:0.05em;
+  border:1px solid var(--border2);
+  background:transparent;color:var(--green);
+  text-decoration:none;cursor:none;
+  transition:background 0.2s,box-shadow 0.2s;
+}
+.btn:hover{background:var(--green3);box-shadow:0 0 12px rgba(57,255,110,0.15);}
+.btn.primary{background:var(--green);color:#0a0c0a;border-color:var(--green);}
+.btn.primary:hover{box-shadow:0 0 20px rgba(57,255,110,0.35);}
+
+/* OUTPUT BLOCK */
+.output{
+  background:var(--bg2);
+  border:1px solid var(--border);
+  padding:1.5rem;
+  margin-bottom:3rem;
+  position:relative;
+}
+.output-label{
+  position:absolute;top:-1px;right:16px;
+  font-size:10px;color:var(--muted);
+  background:var(--bg2);
+  padding:0 8px;letter-spacing:0.1em;
+}
+
+/* SECTION PROMPT */
+.sec-prompt{
+  font-size:12px;color:var(--muted);
+  margin-bottom:1.5rem;
+}
+.sec-prompt .cmd{color:var(--text);}
+.sec-prompt .flag{color:var(--amber);}
+
+/* ABOUT */
+.about-body{
+  font-family:var(--sans);
+  font-size:0.95rem;line-height:2;
+  color:var(--text);
+}
+.about-body p{margin-bottom:1rem;}
+.about-body .comment{color:var(--muted);font-family:var(--mono);font-size:12px;font-style:italic;}
+.about-body strong{color:var(--green);}
+
+.about-grid{display:grid;grid-template-columns:1fr 260px;gap:3rem;align-items:start;}
+.sys-info{
+  background:var(--bg3);border:1px solid var(--border);
+  padding:1.25rem;font-size:12px;
+}
+.sys-row{
+  display:flex;justify-content:space-between;gap:1rem;
+  padding:4px 0;border-bottom:1px solid var(--faint);
+}
+.sys-row:last-child{border-bottom:none;}
+.sys-key{color:var(--muted);}
+.sys-val{color:var(--green);text-align:right;}
+.sys-title{
+  color:var(--amber);font-size:11px;letter-spacing:0.1em;
+  margin-bottom:0.75rem;
+}
+
+/* PROJECTS */
+.proj-list{display:flex;flex-direction:column;gap:0;}
+.proj-item{
+  border:1px solid var(--border);
+  border-bottom:none;
+  padding:1.5rem;
+  display:grid;
+  grid-template-columns:40px 1fr auto;
+  gap:1.25rem;align-items:start;
+  transition:background 0.2s;
+  cursor:none;
+}
+.proj-item:last-child{border-bottom:1px solid var(--border);}
+.proj-item:hover{background:var(--green3);}
+.proj-index{
+  font-size:11px;color:var(--muted);
+  padding-top:2px;
+}
+.proj-name{
+  font-size:1rem;font-weight:600;color:var(--text);
+  margin-bottom:0.4rem;
+}
+.proj-desc{
+  font-family:var(--sans);font-size:0.875rem;color:var(--muted);
+  line-height:1.7;margin-bottom:0.75rem;
+}
+.proj-stack{
+  font-size:11px;color:var(--amber);letter-spacing:0.04em;
+}
+.proj-links{
+  display:flex;flex-direction:column;gap:6px;align-items:flex-end;
+  padding-top:2px;
+}
+.proj-link{
+  font-size:11px;color:var(--muted);text-decoration:none;
+  letter-spacing:0.05em;cursor:none;
+  transition:color 0.15s;
+}
+.proj-link:hover{color:var(--green);}
+
+/* STATUS */
+.status-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--green);margin-right:6px;
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* SKILLS — rendered as a file tree */
+.tree{font-size:12px;line-height:2.1;}
+.tree-branch{color:var(--muted);}
+.tree-dir{color:var(--amber);}
+.tree-file{color:var(--text);}
+.tree-bar{
+  display:inline-block;
+  height:8px;vertical-align:middle;
+  background:var(--green2);margin:0 8px;
+  position:relative;
+}
+.tree-bar::after{
+  content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+  background:var(--green);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform 1.2s cubic-bezier(0.23,1,0.32,1);
+}
+.tree-bar.anim::after{transform:scaleX(1);}
+.tree-pct{color:var(--muted);font-size:11px;}
+
+/* EXPERIENCE */
+.exp-list{display:flex;flex-direction:column;gap:0;}
+.exp-item{
+  padding:1.75rem 0;
+  border-bottom:1px dashed var(--faint);
+  display:grid;grid-template-columns:160px 1fr;gap:2rem;
+}
+.exp-item:first-child{border-top:1px dashed var(--faint);}
+.exp-left{font-size:11px;}
+.exp-period{color:var(--amber);margin-bottom:4px;}
+.exp-co{color:var(--muted);}
+.exp-role{font-size:0.95rem;font-weight:600;color:var(--green);margin-bottom:0.5rem;}
+.exp-desc{font-family:var(--sans);font-size:0.875rem;color:var(--muted);line-height:1.8;}
+.exp-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:0.75rem;}
+.exp-tag{font-size:10px;color:var(--muted);border:1px solid var(--faint);padding:2px 8px;letter-spacing:0.05em;}
+
+/* CONTACT */
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;}
+.contact-links{display:flex;flex-direction:column;gap:0;}
+.contact-link{
+  display:flex;align-items:center;gap:1rem;
+  padding:0.85rem 0;
+  border-bottom:1px solid var(--faint);
+  text-decoration:none;color:var(--muted);
+  font-size:12px;letter-spacing:0.04em;
+  transition:color 0.15s,padding-left 0.2s;
+  cursor:none;
+}
+.contact-link:first-child{border-top:1px solid var(--faint);}
+.contact-link:hover{color:var(--green);padding-left:8px;}
+.contact-link .lbl{color:var(--faint);width:70px;flex-shrink:0;}
+
+.form-note{
+  font-size:11px;color:var(--muted);margin-bottom:1.5rem;font-style:italic;
+}
+.form-group{margin-bottom:1rem;}
+.form-label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px;letter-spacing:0.08em;}
+.form-input,.form-textarea{
+  width:100%;background:var(--bg3);
+  border:1px solid var(--border);
+  padding:0.6rem 0.75rem;
+  color:var(--text);font-family:var(--mono);font-size:12px;
+  outline:none;resize:none;
+  transition:border-color 0.2s;
+}
+.form-input:focus,.form-textarea:focus{border-color:var(--border2);}
+.form-textarea{min-height:100px;}
+
+/* FOOTER */
+footer{
+  border-top:1px solid var(--border);
+  padding:1.5rem 2rem;
+  max-width:900px;margin:0 auto;
+  display:flex;justify-content:space-between;align-items:center;
+  position:relative;z-index:1;
+}
+.footer-txt{font-size:11px;color:var(--faint);}
+.footer-status{font-size:11px;color:var(--green);display:flex;align-items:center;gap:6px;}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(12px);transition:opacity 0.5s ease,transform 0.5s ease;}
+.reveal.visible{opacity:1;transform:none;}
+.rd1{transition-delay:0.05s;}.rd2{transition-delay:0.12s;}.rd3{transition-delay:0.19s;}.rd4{transition-delay:0.26s;}
+
+@media(max-width:700px){
+  nav .nav-links{flex-wrap:wrap;}
+  section{padding:3.5rem 1.25rem;}
+  .about-grid,.contact-grid,.exp-item{grid-template-columns:1fr;}
+  .proj-item{grid-template-columns:32px 1fr;}.proj-links{flex-direction:row;align-items:center;}
+  footer{flex-direction:column;gap:0.75rem;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+
+<!-- BOOT SEQUENCE -->
+<div id="boot">
+  <div class="boot-line green" id="b0">SOUJANYA OS v2.5.1 — kernel loaded</div>
+  <div class="boot-line" id="b1">[ OK ] mounting filesystem ............................ done</div>
+  <div class="boot-line" id="b2">[ OK ] starting caffeine daemon ...................... active</div>
+  <div class="boot-line amber" id="b3">[ !! ] impostor syndrome .......................... suppressed</div>
+  <div class="boot-line" id="b4">[ OK ] loading personality modules .................. wit, sarcasm, code</div>
+  <div class="boot-line" id="b5">[ OK ] initialising portfolio.sh ..................... done</div>
+  <div class="boot-line green" id="b6" style="margin-top:1rem;">welcome. try not to be impressed.</div>
+</div>
+
+<nav>
+  <div class="nav-chrome">
+    <div class="chrome-dot r"></div>
+    <div class="chrome-dot y"></div>
+    <div class="chrome-dot g"></div>
+    <div class="nav-title">soujanya@chaudhuri — portfolio — bash</div>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#about">~/about</a></li>
+    <li><a href="#projects">~/projects</a></li>
+    <li><a href="#skills">~/skills</a></li>
+    <li><a href="#experience">~/experience</a></li>
+    <li><a href="#contact">~/contact</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-cmd">soujanya@chaudhuri:~$ <span style="color:var(--green)">whoami</span></div>
+  <h1 class="hero-name"><span class="hl">Soujanya</span> Chaudhuri</h1>
+  <div class="hero-tagline">// full stack developer. professional bug introducer. occasional bug fixer.</div>
+  <p class="hero-desc">
+    I build things for the web — from the database that stores your data to the button
+    you click to delete it. Five years of turning coffee into code, client dreams into
+    shipped products, and Stack Overflow answers into production disasters (then fixing them).
+    <br/><br/>
+    Currently: open to new projects. My calendar is as empty as my error logs.
+    <em style="color:var(--muted)">(that's a lie on both counts)</em>
+  </p>
+  <div class="hero-ctas">
+    <a href="#projects" class="btn primary">ls -la ./projects</a>
+    <a href="#contact" class="btn">ping soujanya</a>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="sec-prompt reveal">
+    <span class="cmd">cat</span> <span class="flag">--verbose</span> about.txt
+  </div>
+  <div class="output reveal rd1">
+    <div class="output-label">STDOUT</div>
+    <div class="about-grid">
+      <div class="about-body">
+        <p class="comment"># the honest version</p>
+        <p>
+          I'm <strong>Soujanya Chaudhuri</strong> — a full stack developer based on planet Earth,
+          currently accepting remote work from anywhere with a decent internet connection
+          and a willingness to let me work in pajamas.
+        </p>
+        <p>
+          I got into coding because I wanted to build things. Turns out, building things
+          means spending 70% of the time reading docs, 20% debugging why
+          <code style="color:var(--amber)">undefined is not a function</code>, and 10% actually building things.
+          I love all of it.
+        </p>
+        <p>
+          My stack of choice is <strong>React + Node + TypeScript</strong> but I'll pick whatever
+          gets the job done. I'm the kind of developer who writes tests, actually reads PR
+          comments, and still names variables <code style="color:var(--amber)">x</code> at 2am.
+        </p>
+        <p class="comment"># what I believe in</p>
+        <p>
+          Clean code is a myth. Shipped code is real. I optimise for both —
+          in that order.
+        </p>
+      </div>
+      <div>
+        <div class="sys-info">
+          <div class="sys-title">SYSTEM INFO</div>
+          <div class="sys-row"><span class="sys-key">name</span><span class="sys-val">Soujanya Chaudhuri</span></div>
+          <div class="sys-row"><span class="sys-key">role</span><span class="sys-val">Full Stack Dev</span></div>
+          <div class="sys-row"><span class="sys-key">exp</span><span class="sys-val">5+ years</span></div>
+          <div class="sys-row"><span class="sys-key">status</span><span class="sys-val"><span class="status-dot"></span>available</span></div>
+          <div class="sys-row"><span class="sys-key">timezone</span><span class="sys-val">IST (GMT+5:30)</span></div>
+          <div class="sys-row"><span class="sys-key">coffee/day</span><span class="sys-val">3 (minimum)</span></div>
+          <div class="sys-row"><span class="sys-key">bugs/day</span><span class="sys-val">classified</span></div>
+          <div class="sys-row"><span class="sys-key">tabs_vs_spaces</span><span class="sys-val">we don't talk</span></div>
+        </div>
+        <div style="margin-top:1rem;">
+          <a href="#" class="btn" style="width:100%;justify-content:center;">cat resume.pdf</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects">
+  <div class="sec-prompt reveal">
+    <span class="cmd">ls</span> <span class="flag">-la</span> ~/projects/ <span style="color:var(--muted)">| grep -v "embarrassing"</span>
+  </div>
+  <div class="proj-list reveal rd1">
+
+    <div class="proj-item">
+      <div class="proj-index">01</div>
+      <div>
+        <div class="proj-name">SaaS Analytics Platform</div>
+        <div class="proj-desc">
+          Real-time dashboard for 50k+ users. Built it fast, then spent three months
+          making it not fall over. Now it handles 10M events/day without complaining.
+          Unlike my previous team.
+        </div>
+        <div class="proj-stack">Next.js · TypeScript · PostgreSQL · Redis · WebSockets</div>
+      </div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">[live ↗]</a>
+        <a class="proj-link" href="#">[src ↗]</a>
+      </div>
+    </div>
+
+    <div class="proj-item">
+      <div class="proj-index">02</div>
+      <div>
+        <div class="proj-name">Headless E-Commerce Engine</div>
+        <div class="proj-desc">
+          Custom commerce stack with CMS, inventory, AI recommendations, and
+          Stripe. Does $2M+ GMV/year. The client wanted "just a simple shop."
+          There is no such thing as a simple shop.
+        </div>
+        <div class="proj-stack">React · Node.js · MongoDB · Stripe · Algolia</div>
+      </div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">[live ↗]</a>
+        <a class="proj-link" href="#">[src ↗]</a>
+      </div>
+    </div>
+
+    <div class="proj-item">
+      <div class="proj-index">03</div>
+      <div>
+        <div class="proj-name">DevCollab — Browser IDE</div>
+        <div class="proj-desc">
+          Multiplayer code editor in the browser. Live cursors, 40+ languages,
+          integrated terminal. Yes, it's basically VSCode. No, it's not as good.
+          But I built it myself so it wins on principle.
+        </div>
+        <div class="proj-stack">React · CRDTs · WebRTC · WebContainers · Docker</div>
+      </div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">[live ↗]</a>
+        <a class="proj-link" href="#">[src ↗]</a>
+      </div>
+    </div>
+
+    <div class="proj-item">
+      <div class="proj-index">04</div>
+      <div>
+        <div class="proj-name">Distributed Task Queue</div>
+        <div class="proj-desc">
+          BullMQ + Redis job processor doing 500k tasks/day. Retry logic,
+          dead-letter queues, Grafana dashboards. Built because cron jobs
+          were "good enough" and I have a problem with things that are just good enough.
+        </div>
+        <div class="proj-stack">Node.js · BullMQ · Redis · Grafana · Prometheus</div>
+      </div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">[src ↗]</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="sec-prompt reveal">
+    <span class="cmd">tree</span> <span class="flag">--depth=2</span> ~/skills/
+  </div>
+  <div class="output reveal rd1">
+    <div class="output-label">TREE</div>
+    <div class="tree" id="skill-tree">
+      <div><span class="tree-branch">skills/</span></div>
+      <div><span class="tree-branch">├── </span><span class="tree-dir">frontend/</span></div>
+      <div><span class="tree-branch">│   ├── </span><span class="tree-file">react-nextjs</span><span class="tree-bar" style="width:90px" data-w="0.95"></span><span class="tree-pct">95%</span></div>
+      <div><span class="tree-branch">│   ├── </span><span class="tree-file">typescript</span><span class="tree-bar" style="width:90px" data-w="0.90"></span><span class="tree-pct">90%</span></div>
+      <div><span class="tree-branch">│   ├── </span><span class="tree-file">css-tailwind</span><span class="tree-bar" style="width:90px" data-w="0.88"></span><span class="tree-pct">88%</span></div>
+      <div><span class="tree-branch">│   └── </span><span class="tree-file">vue-nuxt</span><span class="tree-bar" style="width:90px" data-w="0.74"></span><span class="tree-pct">74%</span></div>
+      <div><span class="tree-branch">├── </span><span class="tree-dir">backend/</span></div>
+      <div><span class="tree-branch">│   ├── </span><span class="tree-file">node-express</span><span class="tree-bar" style="width:90px" data-w="0.93"></span><span class="tree-pct">93%</span></div>
+      <div><span class="tree-branch">│   ├── </span><span class="tree-file">postgresql</span><span class="tree-bar" style="width:90px" data-w="0.85"></span><span class="tree-pct">85%</span></div>
+      <div><span class="tree-branch">│   ├── </span><span class="tree-file">graphql</span><span class="tree-bar" style="width:90px" data-w="0.80"></span><span class="tree-pct">80%</span></div>
+      <div><span class="tree-branch">│   └── </span><span class="tree-file">python-fastapi</span><span class="tree-bar" style="width:90px" data-w="0.72"></span><span class="tree-pct">72%</span></div>
+      <div><span class="tree-branch">└── </span><span class="tree-dir">infra/</span></div>
+      <div><span class="tree-branch">    ├── </span><span class="tree-file">docker-k8s</span><span class="tree-bar" style="width:90px" data-w="0.82"></span><span class="tree-pct">82%</span></div>
+      <div><span class="tree-branch">    ├── </span><span class="tree-file">aws-gcp</span><span class="tree-bar" style="width:90px" data-w="0.78"></span><span class="tree-pct">78%</span></div>
+      <div><span class="tree-branch">    └── </span><span class="tree-file">ci-cd</span><span class="tree-bar" style="width:90px" data-w="0.86"></span><span class="tree-pct">86%</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="sec-prompt reveal">
+    <span class="cmd">grep</span> <span class="flag">-r</span> "soujanya" /var/log/career.log
+  </div>
+  <div class="exp-list reveal rd1">
+
+    <div class="exp-item">
+      <div class="exp-left">
+        <div class="exp-period">2023 — present</div>
+        <div class="exp-co">Acme Corp</div>
+      </div>
+      <div>
+        <div class="exp-role">Senior Full Stack Engineer</div>
+        <div class="exp-desc">
+          Led migration from a monolith that everyone was afraid to touch into 12 microservices
+          that everyone is now also afraid to touch, but for different reasons. Cut API latency
+          60%, deploy time from 45 min to 6 min. Mentored 4 devs. Survived.
+        </div>
+        <div class="exp-tags">
+          <span class="exp-tag">Next.js</span><span class="exp-tag">K8s</span>
+          <span class="exp-tag">PostgreSQL</span><span class="exp-tag">AWS</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="exp-item">
+      <div class="exp-left">
+        <div class="exp-period">2021 — 2023</div>
+        <div class="exp-co">Startup Labs</div>
+      </div>
+      <div>
+        <div class="exp-role">Full Stack Developer</div>
+        <div class="exp-desc">
+          Employee #4. Built the entire product from scratch with two other people and a
+          Figma file that changed every Monday. Hit $1M ARR in 18 months. The equity is a
+          conversation for another day.
+        </div>
+        <div class="exp-tags">
+          <span class="exp-tag">React</span><span class="exp-tag">Node.js</span>
+          <span class="exp-tag">MongoDB</span><span class="exp-tag">Stripe</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="exp-item">
+      <div class="exp-left">
+        <div class="exp-period">2019 — 2021</div>
+        <div class="exp-co">Freelance</div>
+      </div>
+      <div>
+        <div class="exp-role">Web Developer</div>
+        <div class="exp-desc">
+          20+ projects. Learned that "small changes" is a lie, "almost done" means
+          two more weeks, and every client wants Netflix for $500. Still miss it sometimes.
+        </div>
+        <div class="exp-tags">
+          <span class="exp-tag">React</span><span class="exp-tag">PHP</span>
+          <span class="exp-tag">MySQL</span><span class="exp-tag">WordPress</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="sec-prompt reveal">
+    <span class="cmd">ping</span> <span style="color:var(--green)">soujanya.chaudhuri</span> <span class="flag">-c 1</span>
+  </div>
+  <div class="output reveal rd1">
+    <div class="output-label">STDOUT</div>
+    <div class="contact-grid">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:1.25rem;">
+          PING soujanya.chaudhuri: 56 bytes of data.<br/>
+          64 bytes from soujanya: time=<span style="color:var(--green)">very fast</span><br/>
+          <br/>
+          <span style="color:var(--text)">// I reply to emails. Wild, I know.</span>
+        </div>
+        <div class="contact-links">
+          <a href="mailto:soujanya@example.com" class="contact-link">
+            <span class="lbl">email</span>soujanya@example.com
+          </a>
+          <a href="https://github.com" class="contact-link" target="_blank">
+            <span class="lbl">github</span>github.com/soujanyac
+          </a>
+          <a href="https://linkedin.com" class="contact-link" target="_blank">
+            <span class="lbl">linkedin</span>linkedin.com/in/soujanyac
+          </a>
+          <a href="https://twitter.com" class="contact-link" target="_blank">
+            <span class="lbl">twitter</span>@soujanyac
+          </a>
+        </div>
+      </div>
+      <div>
+        <div class="form-note">// or just type something. I don't bite. usually.</div>
+        <div class="form-group">
+          <label class="form-label">YOUR_NAME=</label>
+          <input class="form-input" type="text" placeholder='"your name here"'/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">YOUR_EMAIL=</label>
+          <input class="form-input" type="email" placeholder='"your@email.com"'/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">MESSAGE=</label>
+          <textarea class="form-textarea" placeholder='"hey soujanya, loved the portfolio. also here is a massive project with an impossible deadline"'></textarea>
+        </div>
+        <button class="btn primary" style="cursor:none;">./send_message.sh ↵</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <span class="footer-txt">soujanya@chaudhuri:~$ <span style="color:var(--green)">exit 0</span></span>
+  <span class="footer-status"><span class="status-dot"></span>all systems operational</span>
+</footer>
+
+<script>
+// Custom cursor follows mouse
+const cur = document.getElementById('cur');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX + 'px';
+  cur.style.top = e.clientY + 'px';
+});
+
+// Boot sequence
+const bootLines = ['b0','b1','b2','b3','b4','b5','b6'];
+bootLines.forEach((id, i) => {
+  setTimeout(() => {
+    document.getElementById(id).classList.add('show');
+  }, 300 + i * 320);
+});
+setTimeout(() => {
+  document.getElementById('boot').classList.add('hidden');
+  setTimeout(() => document.getElementById('boot').style.display = 'none', 700);
+}, 300 + bootLines.length * 320 + 600);
+
+// Scroll reveal
+const ro = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+}, {threshold: 0.08});
+document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
+
+// Skill bars
+const so = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.tree-bar').forEach(bar => {
+        const w = parseFloat(bar.dataset.w);
+        bar.style.width = (w * 90) + 'px';
+        bar.classList.add('anim');
+      });
+    }
+  });
+}, {threshold: 0.2});
+const skillSection = document.getElementById('skill-tree');
+if(skillSection) so.observe(skillSection);
+</script>
+</body>
+</html>
